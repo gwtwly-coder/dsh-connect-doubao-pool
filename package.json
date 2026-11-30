@@ -1,8 +1,8 @@
-{
+﻿{
   "name": "dsh-connect-doubao-pool",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
-  "description": "豆包多账号：自带豆包工作 provider（豆包工作（多账号））与账号池——扫码收纳多个豆包账号、批量检测额度、失败自动换号、一键切换当前运行账号。",
+  "description": "璞嗗寘澶氳处鍙凤細鑷甫璞嗗寘宸ヤ綔 provider锛堣眴鍖呭伐浣滐紙澶氳处鍙凤級锛変笌璐﹀彿姹犫€斺€旀壂鐮佹敹绾冲涓眴鍖呰处鍙枫€佹壒閲忔娴嬮搴︺€佸け璐ヨ嚜鍔ㄦ崲鍙枫€佷竴閿垏鎹㈠綋鍓嶈繍琛岃处鍙枫€?,
   "license": "MIT",
   "main": "index.js",
   "exports": {
@@ -27,7 +27,7 @@
     "LICENSE"
   ],
   "dsh": {
-    "displayName": "豆包多账号",
+    "displayName": "璞嗗寘澶氳处鍙?,
     "bundle": {
       "patch": "./cordis.patch.yml"
     },
@@ -58,7 +58,8 @@
     "dsh-plugin",
     "dsh-bundle",
     "doubao",
-    "豆包",
+    "璞嗗寘",
     "account-pool"
   ]
 }
+

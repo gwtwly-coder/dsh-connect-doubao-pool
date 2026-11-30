@@ -1020,7 +1020,28 @@ function sendJson(res, status, payload) {
  *
  * 顺序有讲究：先做便宜的头部检查，被拒的请求既碰不到磁盘也碰不到凭据。
  */
+/**
+ * 宿主 `connection` 服务（准入校验）。拿不到就退化成只做 loopback 检查，
+ * 装了它的版本一律走 `connection.admit()`。
+ */
+let hostConnection = null;
+
 function guard(req, res, options = {}) {
+	// 先过宿主的准入闸：connection.admit() 同时管 Host/Origin 栅栏和浏览器会话令牌。
+	// 只用自己写的 loopback 检查，等于任何本地网页都能调这些路由（换号、导出池子）；
+	// 宿主自己给前端开的 /api 也是这么拦的，这里跟它对齐。
+	if (hostConnection !== null) {
+		let rejection;
+		try {
+			rejection = hostConnection.requestRejection(req);
+		} catch {
+			rejection = 403;
+		}
+		if (rejection !== undefined) {
+			sendJson(res, rejection, { error: rejection === 401 ? "unauthorized" : "origin-not-trusted" });
+			return false;
+		}
+	}
 	if (!loopbackHostHeader(req)) {
 		sendJson(res, 403, { error: "host-not-loopback" });
 		return false;
@@ -1547,6 +1568,15 @@ export function apply(ctx) {
 	// 插件卡在 pending，连设置页那一条都注册不上。改成嵌套 inject，等它来了再挂路由。
 	ctx.inject(["webServer"], (webCtx) => {
 		const server = webCtx.webServer ?? webCtx;
+		const softGet = (name) => {
+			try {
+				return typeof webCtx.get === "function" ? webCtx.get(name) : void 0;
+			} catch {
+				return void 0;
+			}
+		};
+		hostConnection = softGet("connection") ?? (typeof ctx.get === "function" ? ctx.get("connection") : void 0) ?? null;
+		if (hostConnection !== null && typeof hostConnection.requestRejection !== "function") hostConnection = null;
 		const disposers = [];
 		try {
 			disposers.push(registerStateRoute({ webServer: server }));

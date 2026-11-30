@@ -34,7 +34,7 @@
 | 豆包模型清单 | 两条来源合并：静态 5 条（`lib/protocol` 的 `doubaoCatalogEntries()`）+ 豆包自己的模型菜单（`POST /alice/slot/action_bar_v3/brief_list`，用池里当前账号的 cookie 拉，`lib/model-menu.js` 解析）。所以第三方模型（`person-*`）也会出现在清单里，还带倍率（`0.08x`、`限时优惠 0.01x`）。菜单 10 分钟缓存，拉不到就静默回落静态清单 |
 | 豆包模型启用 | 勾选写 `~/.dsh/doubao-pool.models.json`，provider 的 `listModels()` 同步读它 —— 保存即生效 |
 
-读写都走本插件自己的路由：`GET /plugins/doubao-pool/state`、`GET /plugins/doubao-pool/models`、`POST /plugins/doubao-pool/action`、`GET /plugins/doubao-pool/debug`（诊断）。写请求必须带 `x-dsh-doubao-pool-write` 头，并且只接受 loopback 的 Host / Origin——网页上的第三方脚本发不出这种请求。
+读写都走本插件自己的路由：`GET /plugins/doubao-pool/state`、`GET /plugins/doubao-pool/models`、`POST /plugins/doubao-pool/action`、`GET /plugins/doubao-pool/debug`（诊断）。四条路由进来先过宿主的准入闸 `connection.requestRejection()`——和 DSH 给前端开的 `/api` 同一套 Host/Origin 栅栏与浏览器会话令牌，没有令牌的请求拿到 401，任意来源拿到 403；过了这层还要 loopback 的 Host / Origin，写请求再额外要求 `x-dsh-doubao-pool-write` 头。所以浏览器里打开的第三方网页既到不了这些路由，也构造不出写请求。
 
 ## 依赖
 
