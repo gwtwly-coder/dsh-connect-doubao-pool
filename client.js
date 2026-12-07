@@ -1387,6 +1387,12 @@ function broadcastChange() {
 				}, "重新检测全部"),
 				el(Button, {
 					mini: true,
+					disabled: busy !== "",
+					title: "豆包网页过掉人机验证之后，把这个本地冷却拆掉，不然插件还要干等一小时",
+					onClick: () => run("clear-risk", {})
+				}, "解除冷却"),
+				el(Button, {
+					mini: true,
 					disabled: accounts.length < 2 || busy !== "",
 					title: "把同一个号被收成多份的记录并成一条",
 					onClick: () => run("dedupe", {})

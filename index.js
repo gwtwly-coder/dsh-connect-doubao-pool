@@ -964,7 +964,31 @@ function actionShuffle() {
 	return { view: viewOf(saved), message: "已随机打乱账号顺序" };
 }
 
+/**
+ * 本地风控冷却（`~/.dsh/doubao-risk-circuit.json`）是 core 在吃到 710022004 之后写下的
+ * 一颗定时炸弹：冷却期内连请求都不发。人在豆包网页过掉滑块之后，这颗炸弹就该拆掉——
+ * 否则只能干等一小时。这里只清本地记录，不碰上游任何状态。
+ */
+async function actionClearRisk() {
+	const path = process.env.DSH_DOUBAO_RISK_STATE_PATH ?? join(homedir(), ".dsh", "doubao-risk-circuit.json");
+	let before = 0;
+	try {
+		const parsed = JSON.parse(readFileSync(path, "utf8").replace(/^\uFEFF/, ""));
+		if (typeof parsed?.until === "number") before = Math.max(0, parsed.until - Date.now());
+	} catch {
+		before = 0;
+	}
+	mkdirSync(dirname(path), { recursive: true });
+	writeFileSync(path, JSON.stringify({ until: 0, updatedAt: new Date().toISOString() }), "utf8");
+	const minutes = Math.ceil(before / 6e4);
+	return {
+		view: viewOf(readState()),
+		message: before > 0 ? `已清除本地风控冷却（原本还剩约 ${minutes} 分钟）` : "本地没有风控冷却，不用清"
+	};
+}
+
 const ACTIONS = {
+	"clear-risk": actionClearRisk,
 	"import-current": actionImportCurrent,
 	login: actionLogin,
 	switch: actionSwitch,
