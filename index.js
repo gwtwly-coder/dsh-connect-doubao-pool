@@ -107,17 +107,19 @@ async function resolvePoolCredentials() {
 async function rotatePoolCredentials(error) {
 	// 内容审核是「这话不能发」，跟用哪个号无关 —— 换号只会再被拦一次，所以不换。
 	if (error?.kind === "content_blocked") return undefined;
-	// 风控（710022004）是**按会话打分**的：一个号被要求人机验证，另一个号往往还是干净
-	// 的。实测过：155 被拦的时候 133 一条消息就能过。所以这里要换号，并且先拆掉本地
-	// 熔断 —— 那颗炸弹是上一个号写下的，不拆掉的话换了号也发不出去。
-	if (error?.kind === "rate_limited" || /710022004|风控|人机验证|验证码|rate limit/i.test(String(error?.message ?? ""))) {
-		await actionClearRisk().catch(() => {});
-	}
 	let state = readPoolState();
 	const current = currentPoolAccount(state);
 	if (current === undefined) return undefined;
 	const target = nextCandidateAccount(state, current.id);
+	// 没号可换（单账号 / 其余号都禁用了）就别拆熔断：让它继续快速失败提示「冷却中」，
+	// 而不是拆掉之后每次请求都真身撞上游风控、把会话分数越撞越低。
 	if (target === undefined) return undefined;
+	// 风控（710022004）是**按会话打分**的：一个号被要求人机验证，另一个号往往还是干净
+	// 的。实测过：155 被拦的时候 133 一条消息就能过。所以这里换号前先拆掉本地熔断 ——
+	// 那颗炸弹是上一个号写下的，不拆掉的话换了号也发不出去。
+	if (error?.kind === "rate_limited" || /710022004|风控|人机验证|验证码|rate limit/i.test(String(error?.message ?? ""))) {
+		await actionClearRisk().catch(() => {});
+	}
 	const detail = error?.status !== undefined ? `HTTP ${error.status}` : (error?.message ?? "request failed");
 	const accounts = state.accounts.map((account) => (account.id === current.id ? { ...account, lastStatus: { ok: false, detail: String(detail).slice(0, 120) } } : account));
 	state = { ...state, accounts, activeId: target.id };
@@ -1194,8 +1196,8 @@ function registerDebugRoute(ctx) {
 						}
 					}
 					report.llm = { providers: providers.map((entry) => entry.id), models };
-				report.ownProvider = { providerId: OWN_PROVIDER_ID, registered: ownProviderHandle !== null, error: ownProviderError };
-		report.menu = menuCacheInfo();
+					report.ownProvider = { providerId: OWN_PROVIDER_ID, registered: ownProviderHandle !== null, error: ownProviderError };
+					report.menu = menuCacheInfo();
 				}
 			} catch (error) {
 				report.llm = { error: safeMessage(error) };
