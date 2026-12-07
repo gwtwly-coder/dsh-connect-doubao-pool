@@ -17,6 +17,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 
 import * as pool from "../index.js";
+import { modelAliasOf } from "../lib/gateway/server.js";
 
 const PROVIDER_ID = "doubao-pool";
 const PROVIDER_NAME = "豆包工作（多账号）";
@@ -61,7 +62,7 @@ function providerRuleOf(key, baseUrl, modelIds) {
 	};
 }
 
-function modelRuleOf(model) {
+function modelRuleOf(modelId, model) {
 	const config = {
 		enabled: true,
 		properties: {
@@ -78,8 +79,9 @@ function modelRuleOf(model) {
 			},
 		};
 	}
-	return { modelId: model.id, providerId: PROVIDER_ID, config };
+	return { modelId, providerId: PROVIDER_ID, config };
 }
+
 
 const args = argsOf(process.argv.slice(2));
 const configPath = args.config ?? zcodeConfigPath();
@@ -127,16 +129,28 @@ if (!args.remove) {
 		console.error("模型目录是空的：先在插件的「豆包工作 模型」里勾几个模型。");
 		process.exit(1);
 	}
-	const modelIds = models.map((model) => model.id);
+	// ZCode 的下拉只印 modelId，所以这里写「豆包 2.1 Pro · 0.65x」这种人读的名字，
+	// 网关收到会按同一张表还原成真模型号。
+	const aliases = [];
+	const rules = [];
+	const used = new Set();
+	for (const model of models) {
+		const base = modelAliasOf(model);
+		const alias = used.has(base) ? `${base}（${model.id}）` : base;
+		used.add(alias);
+		aliases.push(alias);
+		rules.push(modelRuleOf(alias, model));
+	}
 
-	config.config.providerConfigRules.providerRules = [providerRuleOf(key, baseUrl, modelIds), ...keptRules];
-	config.config.modelConfigRules.providerModelRules = [...models.map(modelRuleOf), ...keptModelRules];
+	config.config.providerConfigRules.providerRules = [providerRuleOf(key, baseUrl, aliases), ...keptRules];
+	config.config.modelConfigRules.providerModelRules = [...rules, ...keptModelRules];
 	// 放在最前面：ZCode 的供应商列表按这个顺序排，第一眼就能看到。
 	config.config.providerOrder = [PROVIDER_ID, ...keptOrder];
 
 	console.log(`将写入 ${configPath}`);
 	console.log(`  供应商：${PROVIDER_NAME}（${PROVIDER_ID}）→ ${baseUrl}`);
-	console.log(`  模型（${modelIds.length}）：${modelIds.join(", ")}`);
+	console.log(`  模型（${aliases.length}）：`);
+	for (const alias of aliases) console.log(`    ${alias}`);
 } else {
 	config.config.providerConfigRules.providerRules = keptRules;
 	config.config.modelConfigRules.providerModelRules = keptModelRules;
@@ -146,11 +160,13 @@ if (!args.remove) {
 
 if (args.dryRun) {
 	console.log("\n--dry-run：没有写盘。");
-	process.exit(0);
+	// 不用 process.exit(0)：Node 在 Windows 上带着还没关的 undici 连接退出会触发
+	// libuv 断言（退出码变成 0xC0000409），让 CI 和肉眼都以为失败。让事件循环自己排空。
+	process.exitCode = 0;
+} else {
+	const backup = `${configPath}.bak-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+	copyFileSync(configPath, backup);
+	writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`, "utf8");
+	console.log(`\n已写入。备份：${backup}`);
+	console.log("重启 ZCode 才会读到新配置（它启动时把配置读进内存）。");
 }
-
-const backup = `${configPath}.bak-${new Date().toISOString().replace(/[:.]/g, "-")}`;
-copyFileSync(configPath, backup);
-writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`, "utf8");
-console.log(`\n已写入。备份：${backup}`);
-console.log("重启 ZCode 才会读到新配置（它启动时把配置读进内存）。");
