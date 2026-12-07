@@ -1,6 +1,6 @@
-{
+﻿{
   "name": "dsh-connect-doubao-pool",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "type": "module",
   "description": "Doubao account pool for DeepSeek Harness: scan to add several Doubao accounts, test each one's quota, switch the active account, auto-rotate when one runs out, and serve the whole pool through a built-in model provider.",
   "license": "MIT",
