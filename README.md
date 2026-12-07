@@ -37,6 +37,21 @@
 | 第三方模型 | 读取账号可用的完整模型菜单（含 `person-*` 第三方模型与倍率） |
 | 输入框读数 | 照 WorkBuddy 的位置与样式，点开是逐号面板 |
 | 导入导出 | 导出的是 DPAPI 密封字节，换机器解不开（这是特性，不是 bug） |
+| OpenAI 网关 | `doubao-gateway` 把账号池暴露成 `http://127.0.0.1:8788/v1`，ZCode / Cursor / Cline 这类只认 OpenAI 协议的客户端填 baseUrl + key 就能用 |
+
+## 在 ZCode 里用
+
+ZCode 只认 OpenAI Chat Completions，所以带了一个不依赖 DSH 的网关：
+
+```powershell
+node bin\doubao-gateway.mjs                       # 起网关，打印 baseUrl + key
+node bin\zcode-apply.mjs --dry-run                # 看要往 ZCode 配置里写什么
+node bin\zcode-apply.mjs                          # 写进去（先关掉 ZCode，否则退出时会被覆盖）
+powershell -File bin\gateway.ps1 start            # 之后要常驻就用这个，后台跑
+```
+
+ZCode 里就会出现供应商「豆包工作（多账号）」，模型列表就是我们池子里启用的那些。
+完整说明见 [docs/ZCODE.md](docs/ZCODE.md)。
 
 ## 界面
 
@@ -61,6 +76,10 @@ lib/doubao-core.js       豆包网页协议（来自 dsh-connect-doubao，MIT）
 lib/protocol/index.js    把协议层导出成可读名字
 lib/provider/adapter.js  自研 dsh-llm adapter：豆包 SSE → StreamChunk
 lib/model-menu.js        模型菜单（含第三方模型与倍率）
+lib/gateway/server.js    OpenAI 兼容网关（给 ZCode / Cursor / Cline 用）
+bin/doubao-gateway.mjs   网关 CLI：生成 key、起服务、打印配置片段
+bin/zcode-apply.mjs      把网关写进 ZCode 的 provider_config.json
+bin/gateway.ps1          网关启停脚本（start/stop/status/restart）
 lib/NOTICE.md            第三方来源与许可
 cordis.patch.yml         bundle 注册
 docs/DETAIL.md           插件详情页正文

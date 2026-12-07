@@ -5,9 +5,17 @@
   "description": "Doubao account pool for DeepSeek Harness: scan to add several Doubao accounts, test each one's quota, switch the active account, auto-rotate when one runs out, and serve the whole pool through a built-in model provider.",
   "license": "MIT",
   "main": "index.js",
+  "bin": {
+    "doubao-gateway": "./bin/doubao-gateway.mjs"
+  },
+  "scripts": {
+    "gateway": "node bin/doubao-gateway.mjs",
+    "test": "node test/protocol.test.mjs && node test/smoke-client.mjs"
+  },
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
+    "./gateway": "./lib/gateway/server.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./icon": "./icon.svg",
     "./locale/*.json": "./locale/*.json",
@@ -16,6 +24,7 @@
   "files": [
     "index.js",
     "client.js",
+    "bin",
     "cordis.patch.yml",
     "icon.svg",
     "lib",

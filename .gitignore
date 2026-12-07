@@ -4,3 +4,4 @@ node_modules/
 Thumbs.db
 test/_probe*.mjs
 test/_q*.mjs
+*.tgz

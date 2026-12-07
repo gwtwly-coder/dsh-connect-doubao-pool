@@ -105,6 +105,10 @@ async function resolvePoolCredentials() {
  * 重试；那条负责整轮重来。
  */
 async function rotatePoolCredentials(error) {
+	// 风控/审核不是账号的问题：换号只会让新号也进同一条风控冷却，还把两个号一起拖下水。
+	// 这里只认「这个号不好使了」（认证过期、没额度、限流、上游 5xx）。
+	const detailText = String(error?.message ?? "");
+	if (error?.kind === "content_blocked" || /内容审核|风控|人机验证|验证码|community_guidelines/i.test(detailText)) return undefined;
 	let state = readPoolState();
 	const current = currentPoolAccount(state);
 	if (current === undefined) return undefined;
@@ -1604,3 +1608,35 @@ export { readPoolState, viewOf as poolView };
 export { mergeDuplicates as mergePoolDuplicates, dedupeKeyOf };
 export { dpapi as dpapiCall, credentialsOf as readPoolCredentials, activateAccount as activatePoolAccount };
 export { upstreamModule as loadUpstreamDoubao };
+export { resolvePoolCredentials, rotatePoolCredentials };
+
+/* -------------------------------------------------- 给独立网关（ZCode 等）用 */
+
+/** 全量模型目录（含菜单里的第三方模型）。 */
+export async function poolCatalog() {
+	const catalog = await ownCatalog();
+	return catalog.entries;
+}
+
+/** 用户在设置里勾选的模型 id；没选过返回 undefined（＝全给）。 */
+export function poolEnabledModelIds() {
+	const ids = readEnabledModelIds();
+	return Array.isArray(ids) && ids.length > 0 ? ids : void 0;
+}
+
+/** 账号池视图，给网关的 `GET /v1/pool`。 */
+export function poolStateView() {
+	return viewOf(readState());
+}
+
+/**
+ * 账号池动作分发，给网关的 `POST /v1/pool/action`。
+ *
+ * 网关跑在没有 webServer 的独立进程里，`origin` 只能是空字符串——`save-models` 在
+ * 自有 provider 下本来就不需要 origin（只落盘 + 通知 adapter），所以能安全跳过。
+ */
+export async function poolRunAction(action, payload = {}) {
+	const run = ACTIONS[action];
+	if (run === void 0) throw new Error(`未知动作：${action}（可用：${Object.keys(ACTIONS).join(", ")}）`);
+	return await run(payload, { origin: "" });
+}
