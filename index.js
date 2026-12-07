@@ -105,10 +105,14 @@ async function resolvePoolCredentials() {
  * 重试；那条负责整轮重来。
  */
 async function rotatePoolCredentials(error) {
-	// 风控/审核不是账号的问题：换号只会让新号也进同一条风控冷却，还把两个号一起拖下水。
-	// 这里只认「这个号不好使了」（认证过期、没额度、限流、上游 5xx）。
-	const detailText = String(error?.message ?? "");
-	if (error?.kind === "content_blocked" || /内容审核|风控|人机验证|验证码|community_guidelines/i.test(detailText)) return undefined;
+	// 内容审核是「这话不能发」，跟用哪个号无关 —— 换号只会再被拦一次，所以不换。
+	if (error?.kind === "content_blocked") return undefined;
+	// 风控（710022004）是**按会话打分**的：一个号被要求人机验证，另一个号往往还是干净
+	// 的。实测过：155 被拦的时候 133 一条消息就能过。所以这里要换号，并且先拆掉本地
+	// 熔断 —— 那颗炸弹是上一个号写下的，不拆掉的话换了号也发不出去。
+	if (error?.kind === "rate_limited" || /710022004|风控|人机验证|验证码|rate limit/i.test(String(error?.message ?? ""))) {
+		await actionClearRisk().catch(() => {});
+	}
 	let state = readPoolState();
 	const current = currentPoolAccount(state);
 	if (current === undefined) return undefined;
@@ -419,6 +423,11 @@ async function fetchAccountMeta(credentials) {
 async function probeAccountById(id) {
 	const upstream = await upstreamModule();
 	const credentials = await credentialsOf(id);
+	// 本地熔断是「上一个号被风控」写下的，跟正在测的这个号无关。不清掉它，
+	// 一个号触雷会让整池都显示「风控冷却中」，看不出到底谁还能用。
+	try {
+		upstream.clearRiskCircuit?.();
+	} catch {}
 	const [probe, quota, meta] = await Promise.all([
 		Promise.resolve()
 			.then(() => upstream.probeAccount?.(credentials))
