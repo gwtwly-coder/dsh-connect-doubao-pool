@@ -1,8 +1,8 @@
-﻿{
+{
   "name": "dsh-connect-doubao-pool",
   "version": "0.2.1",
   "type": "module",
-  "description": "璞嗗寘澶氳处鍙凤細鑷甫璞嗗寘宸ヤ綔 provider锛堣眴鍖呭伐浣滐紙澶氳处鍙凤級锛変笌璐﹀彿姹犫€斺€旀壂鐮佹敹绾冲涓眴鍖呰处鍙枫€佹壒閲忔娴嬮搴︺€佸け璐ヨ嚜鍔ㄦ崲鍙枫€佷竴閿垏鎹㈠綋鍓嶈繍琛岃处鍙枫€?,
+  "description": "Doubao account pool for DeepSeek Harness: scan to add several Doubao accounts, test each one's quota, switch the active account, auto-rotate when one runs out, and serve the whole pool through a built-in model provider.",
   "license": "MIT",
   "main": "index.js",
   "exports": {
@@ -27,7 +27,7 @@
     "LICENSE"
   ],
   "dsh": {
-    "displayName": "璞嗗寘澶氳处鍙?,
+    "displayName": "豆包多账号",
     "bundle": {
       "patch": "./cordis.patch.yml"
     },
@@ -45,6 +45,10 @@
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.1-rc.1"
   },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org",
+    "access": "public"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/gwtwly-coder/dsh-connect-doubao-pool.git"
@@ -57,9 +61,10 @@
     "dsh",
     "dsh-plugin",
     "dsh-bundle",
+    "deepseek-harness",
     "doubao",
-    "璞嗗寘",
-    "account-pool"
+    "豆包",
+    "account-pool",
+    "model-provider"
   ]
 }
-
